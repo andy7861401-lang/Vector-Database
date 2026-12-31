@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VECTOR DATABASE LAB｜探索 AI 的語意搜尋世界</title>
+  <meta name="description" content="資料庫課程期末專題：向量資料庫互動展示與搜尋原理模擬">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#hero">VDB<span>/</span>LAB</a>
+  <nav aria-label="章節導覽">
+    <a href="#hero">00<span>開場</span></a>
+    <a href="#compare">01<span>比較</span></a>
+    <a href="#how">02<span>原理</span></a>
+    <a href="#lab">03<span>實驗室</span></a>
+    <a href="#apps">04<span>應用</span></a>
+    <a href="#future">05<span>總結</span></a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+</header>
+
+<main id="main">
+
+<!-- ============ 01 HERO ============ -->
+<section id="hero" data-shape="globe" aria-labelledby="hero-title">
+  <div class="hero-inner">
+    <p class="eyebrow">向量資料庫系統 · 期末專題</p>
+    <h1 id="hero-title"><span>VECTOR</span><span>DATABASE</span></h1>
+    <p class="hero-en" lang="en">Giving Data the Power to Understand Meaning.</p>
+    <p class="hero-zh">向量資料庫：讓 AI 理解資料背後的意義。</p>
+    <p class="shift"><span>關鍵字搜尋</span><i aria-hidden="true"></i><strong>語意搜尋</strong></p>
+    <p class="fine">語意來自 Embedding 模型；向量資料庫負責儲存向量並快速找出相近者。</p>
+  </div>
+  <a class="scroll-hint" href="#compare">Scroll to Explore<i aria-hidden="true"></i></a>
+</section>
+
+<!-- ============ 02 COMPARE ============ -->
+<section id="compare" data-shape="split" class="chapter" aria-labelledby="compare-title">
+  <header class="head reveal">
+    <p class="num">01</p>
+    <div>
+      <h2 id="compare-title" lang="en">搜尋資料的兩種<br>不同方式</h2>
+      <p>兩者的差別在<strong>主要搜尋方式與設計目標</strong>。傳統資料庫同樣能做模糊比對與全文檢索，許多系統也能透過擴充功能支援向量。</p>
+    </div>
+  </header>
+
+  <div class="query-line reveal">
+    <span>同一個問題</span>
+    <b>「我想找一些好吃的水果」</b>
+    <button type="button" class="btn" id="runCompare">開始比較</button>
+  </div>
+
+  <div class="versus">
+    <article class="side kw reveal">
+      <h3>傳統資料庫</h3>
+      <ul>
+        <li>透過欄位、條件及關鍵字查詢</li>
+        <li>著重精確比對</li>
+        <li>適合結構化資料管理</li>
+        <li>範例：SQL <code>SELECT</code> 查詢</li>
+      </ul>
+      <pre><code>SELECT id, content
+FROM documents
+WHERE content LIKE '%好吃%'
+   OR content LIKE '%水果%';</code></pre>
+      <p class="label">字面命中的結果</p>
+      <ol class="cmp-results" id="cmpKw" aria-live="polite"><li class="empty">按「開始比較」執行</li></ol>
+    </article>
+    <div class="vs" aria-hidden="true">VS</div>
+    <article class="side vec reveal">
+      <h3>向量資料庫</h3>
+      <ul>
+        <li>透過 Embedding 模型將資料轉成向量</li>
+        <li>依照語意相似度搜尋</li>
+        <li>能找到用字不同但意思相近的資料</li>
+        <li>適合 AI 搜尋及推薦應用</li>
+      </ul>
+      <pre><code>q = embed("我想找一些好吃的水果")
+db.search(vector=q, top_k=5,
+          metric="cosine")
+# 概念示意，非特定產品語法</code></pre>
+      <p class="label">語意相近的結果（模擬）</p>
+      <ol class="cmp-results" id="cmpVec" aria-live="polite"><li class="empty">按「開始比較」執行</li></ol>
+    </article>
+  </div>
+  <p class="note reveal" id="cmpNote">兩邊使用同一份示範資料，實際執行本頁的 JavaScript；向量為人工設定。</p>
+</section>
+
+<!-- ============ 03 HOW ============ -->
+<section id="how" class="chapter" aria-labelledby="how-title">
+  <header class="head reveal">
+    <p class="num">02</p>
+    <div>
+      <h2 id="how-title" lang="en">向量資料庫<br>如何運作</h2>
+      <p>從一句話到搜尋結果的五個階段。向下捲動，同一群粒子會依序重組成每個階段的結構。</p>
+    </div>
+  </header>
+
+  <ol class="pipeline" id="pipeline">
+        <li class="stage reveal" data-shape="text">
+      <div class="stage-text"><p class="step">1 · INPUT</p><h3>輸入資料</h3>
+        <p>使用者提供文字、圖片等原始資料。不同型態需要對應的 Embedding 模型。</p></div>
+      <div class="stage-vis vis-input">
+        <p class="typed"><span id="typed"></span><i class="caret" aria-hidden="true"></i></p>
+        <p class="sub">也可以是圖片、音訊、程式碼</p>
+      </div>
+    </li>
+
+    <li class="stage reveal" data-shape="bars">
+      <div class="stage-text"><p class="step">2 · EMBEDDING</p><h3>轉成數值向量</h3>
+        <p><strong>Embedding 模型</strong>（不是資料庫本身）把資料轉成一串數字。意思相近的資料，向量方向通常也相近。</p></div>
+      <div class="stage-vis vis-embed">
+        <p class="src">「香甜的芒果」</p>
+        <div class="model">Embedding 模型 <small>（模擬）</small></div>
+        <div class="bars" id="embedBars"></div>
+        <code id="embedVec" class="vec-text"></code>
+      </div>
+    </li>
+
+    <li class="stage reveal" data-shape="db">
+      <div class="stage-text"><p class="step">3 · VECTOR STORAGE</p><h3>儲存向量與 Metadata</h3>
+        <p>向量、原文（或其參照）與分類、日期等 Metadata 一起寫入，並建立向量索引。</p></div>
+      <div class="stage-vis vis-store">
+        <div class="packet" aria-hidden="true">[0.96, 0.20, …]</div>
+        <table><caption class="sr">向量資料表示意</caption>
+          <thead><tr><th>ID</th><th>vector</th><th>category</th></tr></thead>
+          <tbody>
+            <tr><td>D07</td><td>[0.02, 0.97, …]</td><td>美食</td></tr>
+            <tr><td>D12</td><td>[0.00, 0.00, …]</td><td>科技</td></tr>
+            <tr class="incoming"><td>D01</td><td>[0.96, 0.20, …]</td><td>水果</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </li>
+
+    <li class="stage reveal" data-shape="search">
+      <div class="stage-text"><p class="step">4 · SIMILARITY SEARCH</p><h3>比較相似度</h3>
+        <p>查詢也要用<strong>同一個模型</strong>轉成向量，再比較距離或角度。拖動滑桿，觀察夾角與 cos θ 的關係。</p></div>
+      <div class="stage-vis vis-angle">
+        <svg id="angleSvg" viewBox="0 0 220 180" role="img" aria-label="兩個向量的夾角示意">
+          <path d="M40 150H210M40 150V10" class="axis"/>
+          <path id="arc" class="arc"/>
+          <line x1="40" y1="150" x2="190" y2="150" class="va"/>
+          <line id="vb" x1="40" y1="150" x2="170" y2="75" class="vb"/>
+          <text x="196" y="145">A</text><text id="vbLabel">B</text>
+        </svg>
+        <label for="angle">夾角 θ = <output id="angleOut">30°</output></label>
+        <input type="range" id="angle" min="0" max="90" value="30">
+        <p class="big">cos θ = <output id="cosOut">0.866</output></p>
+      </div>
+    </li>
+
+    <li class="stage reveal" data-shape="streams">
+      <div class="stage-text"><p class="step">5 · RETRIEVAL</p><h3>回傳最相關結果</h3>
+        <p>依分數排序，回傳前 K 筆（Top-K）的原文與 Metadata。回傳的是「資料」，不是 AI 生成的答案。</p></div>
+      <div class="stage-vis"><p class="src">查詢：「香甜的芒果」</p><ol class="mini-rank" id="miniRank"></ol></div>
+    </li>
+  </ol>
+</section>
+
+<!-- ============ 04 LAB ============ -->
+<section id="lab" data-shape="quiet" class="chapter" aria-labelledby="lab-title">
+  <header class="head reveal">
+    <p class="num">03</p>
+    <div>
+      <h2 id="lab-title" lang="en">互動式向量<br>搜尋實驗室</h2>
+      <p>輸入中文句子，比較兩種搜尋方式。</p>
+    </div>
+  </header>
+
+  <p class="disclaimer"><strong>向量搜尋原理模擬</strong>　本頁的向量由人工設定（8 維），查詢向量由小型詞典產生，<b>並非真實 AI Embedding 的結果</b>；沒有連接任何 AI API 或資料庫伺服器。Cosine Similarity 則是依公式實際計算。</p>
+
+  <div class="console">
+    <form id="searchForm" role="search">
+      <label class="sr" for="q">搜尋內容</label>
+      <input id="q" type="text" value="我想找一些好吃的水果" maxlength="60" autocomplete="off">
+      <button class="btn" type="submit">搜尋</button>
+    </form>
+    <div class="chips" aria-label="範例查詢">
+      <button type="button" data-q="我想找一些好吃的水果">好吃的水果</button>
+      <button type="button" data-q="天氣好熱想解渴">天熱解渴</button>
+      <button type="button" data-q="放假想出去玩">放假出去玩</button>
+      <button type="button" data-q="家裡的毛小孩">毛小孩</button>
+      <button type="button" data-q="期末考要怎麼複習資料庫">期末複習</button>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="搜尋模式">
+        <button type="button" data-mode="keyword" aria-pressed="false">A 關鍵字搜尋</button>
+        <button type="button" data-mode="vector" aria-pressed="true">B 向量相似度</button>
+      </div>
+      <label>Metadata 篩選
+        <select id="category"><option value="all">全部分類</option></select>
+      </label>
+    </div>
+    <ol class="trace" id="trace" aria-label="搜尋過程"></ol>
+  </div>
+
+  <div class="lab-grid">
+    <div class="results-col">
+      <h3>Top 5 結果 <small id="modeName"></small></h3>
+      <p id="status" class="sr" role="status"></p>
+      <ol id="results"></ol>
+    </div>
+    <div class="space-col">
+      <h3>向量空間 <small>3D 示意投影</small></h3>
+      <div class="space-wrap">
+        <canvas id="space" tabindex="0" role="img" aria-label="向量空間視覺化。可拖曳或用方向鍵旋轉。"></canvas>
+        <div id="tags" aria-hidden="true"></div>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+      <ul class="legend" id="legend"></ul>
+      <p class="fine">拖曳或用方向鍵旋轉；點資料群看內容。每一群代表 1 筆資料，周圍粒子是視覺效果。8 維壓到 3D 會失真，排名以分數為準。</p>
+    </div>
+  </div>
+
+  <div class="math reveal">
+    <div>
+      <h3>Cosine Similarity</h3>
+      <p class="formula" aria-label="A 與 B 的內積，除以兩者長度的乘積">
+        cos θ = <span class="frac"><span>A · B</span><span>‖A‖ × ‖B‖</span></span>
+        = <span class="frac"><span>Σ AᵢBᵢ</span><span>√ΣAᵢ² × √ΣBᵢ²</span></span>
+      </p>
+      <p class="fine">一般範圍為 −1 到 1；本示範的向量沒有負值，因此落在 0 到 1。分數<strong>不是</strong>正確率或機率。</p>
+    </div>
+    <div>
+      <h3>逐步驗算 <small>點任一向量搜尋結果</small></h3>
+      <div id="calc" class="calc"></div>
+    </div>
+  </div>
+
+  <details class="dataset">
+    <summary>檢視全部示範資料（ID、文字、向量、Metadata）</summary>
+    <div class="table-scroll"><table id="dataTable"></table></div>
+  </details>
+</section>
+
+<!-- ============ 05 APPS ============ -->
+<section id="apps" data-shape="quiet" class="chapter" aria-labelledby="apps-title">
+  <header class="head reveal">
+    <p class="num">04</p>
+    <div>
+      <h2 id="apps-title" lang="en">向量資料庫的應用場景</h2>
+      <p>五種常見應用。向量資料庫負責「找出相關資料」，理解與生成由模型負責。</p>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="應用案例">
+    <button role="tab" id="t-rag" aria-controls="p-rag" aria-selected="true">RAG</button>
+    <button role="tab" id="t-bot" aria-controls="p-bot" aria-selected="false" tabindex="-1">AI Chatbot</button>
+    <button role="tab" id="t-rec" aria-controls="p-rec" aria-selected="false" tabindex="-1">推薦系統</button>
+    <button role="tab" id="t-img" aria-controls="p-img" aria-selected="false" tabindex="-1">圖片搜尋</button>
+    <button role="tab" id="t-code" aria-controls="p-code" aria-selected="false" tabindex="-1">程式碼搜尋</button>
+  </div>
+
+  <div role="tabpanel" id="p-rag" aria-labelledby="t-rag" class="panel">
+    <h3>RAG：Retrieval-Augmented Generation（檢索增強生成）</h3>
+    <p>先檢索相關文件，再連同問題交給 LLM 生成答案。可降低（但不能消除）幻覺，也能在不重新訓練模型的情況下更新知識。</p>
+    <p class="lane-name">離線：建立索引</p>
+    <div class="lane" data-lane="index">
+      <button type="button" data-rag="0">文件<small>切成段落</small></button>
+      <button type="button" data-rag="1">Embedding</button>
+      <button type="button" data-rag="2">Vector Database</button>
+    </div>
+    <p class="lane-name">線上：回答問題（問題也要經過同一個 Embedding 模型）</p>
+    <div class="lane">
+      <button type="button" data-rag="3">使用者問題<small>→ Embedding</small></button>
+      <button type="button" data-rag="4">Semantic Search<small>取 Top-K</small></button>
+      <button type="button" data-rag="5">LLM<small>問題 + 段落</small></button>
+      <button type="button" data-rag="6">AI Answer</button>
+    </div>
+    <div class="rag-detail" aria-live="polite"><h4 id="ragTitle"></h4><p id="ragText"></p><pre><code id="ragCode"></code></pre></div>
+    <button type="button" class="btn" id="ragPlay">播放完整流程</button>
+  </div>
+
+  <div role="tabpanel" id="p-bot" aria-labelledby="t-bot" class="panel" hidden>
+    <h3>智慧客服與 AI 問答</h3>
+    <p>顧客的說法和知識庫標題常常不同。語意檢索找出對應條目，再據以回覆；找不到時轉給真人。以下為固定腳本示範。</p>
+    <div class="chips" id="botChips">
+      <button type="button" data-bot="0">東西還沒到</button>
+      <button type="button" data-bot="1">想把錢拿回來</button>
+      <button type="button" data-bot="2">你們老闆星座是？</button>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"><p class="sys">點選上方問題</p></div>
+  </div>
+
+  <div role="tabpanel" id="p-rec" aria-labelledby="t-rec" class="panel" hidden>
+    <h3>個人化推薦系統</h3>
+    <p>勾選喜歡的內容，系統把它們的向量<strong>平均</strong>成「興趣向量」，再推薦最接近、且你還沒看過的資料（模擬，實際計算）。</p>
+    <div class="likes" id="likes"></div>
+    <p class="label">推薦給你</p>
+    <ol class="mini-rank" id="recList" aria-live="polite"></ol>
+  </div>
+
+  <div role="tabpanel" id="p-img" aria-labelledby="t-img" class="panel" hidden>
+    <h3>圖片相似度搜尋</h3>
+    <p>點一張圖，找出相似的圖。這裡即時讀取像素、以<strong>顏色分布</strong>當特徵向量；真實系統多使用影像 Embedding 模型，能辨識內容而不只是顏色。</p>
+    <div class="gallery" id="gallery"></div>
+    <p class="label" aria-live="polite" id="imgLabel">依 Cosine Similarity 排序</p>
+    <ol class="img-rank" id="imgRank"></ol>
+  </div>
+
+  <div role="tabpanel" id="p-code" aria-labelledby="t-code" class="panel" hidden>
+    <h3>程式碼語意搜尋</h3>
+    <p>用自然語言描述想做的事，找到函式名稱完全不同的程式碼。向量為人工設定的示範值。</p>
+    <div class="chips" id="codeChips">
+      <button type="button" data-code="0">把清單由小到大排好</button>
+      <button type="button" data-code="1">去掉重複的項目</button>
+      <button type="button" data-code="2">檢查信箱格式</button>
+    </div>
+    <div class="code-rank" id="codeRank" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============ 06 FUTURE ============ -->
+<section id="future" data-shape="quiet" class="chapter" aria-labelledby="future-title">
+  <header class="head reveal">
+    <p class="num">05</p>
+    <div>
+      <h2 id="future-title" lang="en">總結</h2>
+      <p>特性、優點與限制。</p>
+    </div>
+  </header>
+
+  <dl class="features reveal">
+    <div><dt>高維度向量儲存</dt><dd>保存常見數百到數千維的向量與 Metadata。</dd></div>
+    <div><dt>語意搜尋</dt><dd>搭配 Embedding 模型，依意思相近程度找資料。</dd></div>
+    <div><dt>相似度計算</dt><dd>常用 Cosine Similarity、內積、歐幾里得距離。</dd></div>
+    <div><dt>HNSW 向量索引</dt><dd>以多層鄰近圖做近似最近鄰（ANN）搜尋。</dd></div>
+    <div><dt>Metadata Filtering</dt><dd>結合分類、日期、權限等條件縮小範圍。</dd></div>
+    <div><dt>大規模資料檢索</dt><dd>靠索引、分片與量化，避免逐筆比較。</dd></div>
+    <div><dt>多模態搜尋</dt><dd>用多模態模型讓文字與圖片位於同一向量空間。</dd></div>
+  </dl>
+
+  <div class="hnsw reveal">
+    <div>
+      <h3>HNSW 是怎麼找的？</h3>
+      <p><strong>Hierarchical Navigable Small World</strong>：最底層包含所有節點，越上層節點越少、連線跨距通常越長。</p>
+      <ol>
+        <li>從最上層的入口點出發。</li>
+        <li>貪婪地移向更接近查詢的鄰居，直到無法更近。</li>
+        <li>下降一層，從同一節點繼續。</li>
+        <li>在底層保留一組候選（參數 <code>efSearch</code>），取出 Top-K。</li>
+      </ol>
+      <p class="fine">屬於近似搜尋：以少量召回率換取速度，且索引需要額外記憶體。右側 3D 圖為簡化版（2D、歐幾里得距離、底層只追蹤單一候選）。</p>
+      <button type="button" class="btn" id="hnswRun">換一個查詢點並搜尋</button>
+      <p id="hnswLog" class="log" aria-live="polite"></p>
+    </div>
+    <canvas id="hnswCanvas" role="img" aria-label="HNSW 三層圖的搜尋路徑動畫"></canvas>
+  </div>
+
+  <div class="proscons reveal">
+    <div><h3>優點</h3><ul>
+      <li>能搜尋語意相近的資料</li><li>適合生成式 AI 應用</li><li>支援高維度向量檢索</li><li>可搭配 RAG 改善 AI 的知識檢索</li>
+    </ul></div>
+    <div><h3>限制</h3><ul>
+      <li>需要 Embedding 模型</li><li>向量搜尋結果不一定完全正確</li><li>向量維度及資料量會影響儲存與運算成本</li><li>Embedding 品質會影響搜尋結果</li><li>仍可能需要搭配關鍵字搜尋及 Metadata 篩選（混合搜尋）</li>
+    </ul></div>
+  </div>
+
+  <h3 class="eco-title reveal">常見向量資料庫與工具</h3>
+  <ul class="eco reveal">
+    <li><b>Pinecone</b><span>全代管的雲端向量資料庫服務</span></li>
+    <li><b>Weaviate</b><span>開源向量資料庫，支援混合搜尋</span></li>
+    <li><b>Chroma</b><span>開源，常用於 AI 應用原型開發</span></li>
+    <li><b>Milvus</b><span>開源，著重大規模向量檢索</span></li>
+    <li><b>pgvector</b><span>PostgreSQL 的擴充套件（不是獨立資料庫）</span></li>
+  </ul>
+
+  <blockquote data-shape="galaxy" class="finale reveal" lang="en">「人工智慧的未來不僅止於生成答案<br>更關鍵的是精準檢索正確資訊」</blockquote>
+  <p class="fine center">參考：Malkov &amp; Yashunin, “Efficient and robust approximate nearest neighbor search using HNSW graphs”；Lewis et al., “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks”（2020）</p>
+  <p class="center"><a href="#hero">回到頂端 ↑</a></p>
+</section>
+</main>
+
+<noscript><p class="noscript">請啟用 JavaScript 以使用互動功能。</p></noscript>
+<!-- 一般 script（非 ES Module），確保 file:// 直接開啟也能執行 -->
+<script src="vendor.min.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="fx.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
